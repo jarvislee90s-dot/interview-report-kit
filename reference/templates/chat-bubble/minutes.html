@@ -26,7 +26,7 @@ h2.ch::before,h2.ch::after{content:" — "}
 .who .ts{margin-left:8px;font-size:11px}
 p{margin:5px 0}
 strong{color:var(--navy)}
-footer{max-width:860px;margin:0 auto;padding:0 18px 40px;color:#9ca3af;font-size:12px;text-align:center}
+.mast-kicker:empty,.kicker:empty{display:none}footer{max-width:860px;margin:0 auto;padding:0 18px 40px;color:#9ca3af;font-size:12px;text-align:center}
 @media print{.bubble{box-shadow:none}.row{break-inside:avoid}}
 </style>
 </head>
@@ -35,7 +35,7 @@ footer{max-width:860px;margin:0 auto;padding:0 18px 40px;color:#9ca3af;font-size
   <div class="headcard">
     <div class="kicker">{{KICKER}}</div>
     <h1>{{TITLE}}</h1>
-    <div class="meta">{{DATE}} · {{DURATION}} · {{SPEAKERS_LINE}}</div>
+    <div class="meta">{{DATE}}<!--IF:DURATION--> · {{DURATION}}<!--/IF:DURATION--> · {{SPEAKERS_LINE}}</div>
   </div>
 <!--#CHAPTER-->
   <h2 class="ch">{{CHAPTER_TITLE}}（{{CHAPTER_TIME}}）</h2>

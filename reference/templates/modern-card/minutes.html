@@ -27,7 +27,7 @@ h2.ch{font-size:18px;margin:26px 0 10px;color:var(--navy)}
 .idx{font-size:11px;color:#c0c6d0;margin-left:auto}
 p{margin:7px 0;overflow-wrap:anywhere;word-break:break-word}
 strong{color:var(--navy)}
-footer{max-width:960px;margin:0 auto;padding:0 20px 40px;color:#9ca3af;font-size:12px;text-align:center}
+.mast-kicker:empty,.kicker:empty{display:none}footer{max-width:960px;margin:0 auto;padding:0 20px 40px;color:#9ca3af;font-size:12px;text-align:center}
 @media print{.entry{break-inside:avoid;box-shadow:none}.hero{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
@@ -36,7 +36,7 @@ footer{max-width:960px;margin:0 auto;padding:0 20px 40px;color:#9ca3af;font-size
   <div class="hero">
     <div class="kicker">{{KICKER}}</div>
     <h1>{{TITLE}}</h1>
-    <div class="chips"><span>{{DATE}}</span><span>{{DURATION}}</span><span>{{SPEAKERS_LINE}}</span></div>
+    <div class="chips"><span>{{DATE}}</span><!--IF:DURATION--><span>时长 {{DURATION}}</span><!--/IF:DURATION--><span>{{SPEAKERS_LINE}}</span></div>
   </div>
 <!--#CHAPTER-->
   <h2 class="ch">{{CHAPTER_TITLE}}（{{CHAPTER_TIME}}）</h2>

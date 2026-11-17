@@ -5,6 +5,17 @@
   python scripts/render.py --list-templates
 模板：reference/templates/<set>/<doc>.html（doc ∈ minutes|summary）。
 doc=minutes 需含 <!--#CHAPTER-->/<!--#ENTRY--> 可重复块；doc=summary 只需 {{BODY}}。
+summary md 另支持 markdown 表格与内容块（须成对闭合，minutes 版式不支持）：
+  :::card 卡片标题            → .ir-card 结构化卡片（内部仅 - 列表/引用/段落）
+  :::mind 小导图标题          → .ir-mind base64 内嵌小导图（块内须有 img: <png 路径> 行，
+    img: 导图.png                路径相对 md 所在目录解析）
+  :::stats                    → 大字数字卡；行格式：数字 | 标签 | 副标签(可选)
+  :::bars                     → 比例条；行格式：标签 | 60%
+  :::steps [loop=回环说明]    → 步骤条（loop=闭环变体）；行格式：标题 | 说明(可选)
+  :::quadrant x=横轴名 y=纵轴名 → 2×2 象限图；行格式：左上/右上/左下/右下 | 标题 | 说明(可选)
+  :::vs 左标题 | 右标题       → 对比双栏；行格式：- 左内容 | 右内容
+  :::quote                    → 金句块；行：正文，"—— 署名"行转右对齐署名
+  :::                         （结束行；md 表格直接写 | a | b | + |---|---| 即可，无需块语法）
 """
 import argparse
 import base64
@@ -25,12 +36,17 @@ CH_TIME_RE = re.compile(r"^(.+?)[（(]([\d:][\d: /–\-—]*)[)）]\s*$")
 KEY_RE = re.compile(r"\{\{(\w+)\}\}")
 ENTRY_KEY_RE = re.compile(r"\{\{(SPEAKER|TS|COLOR|AVATAR|IDX|PARAS_HTML)\}\}")
 CHAPTER_KEY_RE = re.compile(r"\{\{(CHAPTER_TITLE|CHAPTER_TIME)\}\}")
-IF_MINDMAP_RE = re.compile(r"<!--IF:MINDMAP-->(.*?)<!--/IF:MINDMAP-->", re.S)
+IF_BLOCK_RE = re.compile(r"<!--IF:(\w+)-->(.*?)<!--/IF:\1-->", re.S)
+IF_KEY_ALIAS = {"MINDMAP": "MINDMAP_B64"}  # 模板 IF 块名 → ctx 键（历史命名不同者在此映射）
 CHAPTER_RE = re.compile(r"<!--#CHAPTER-->(.*?)<!--/CHAPTER-->", re.S)
 ENTRY_BLOCK_RE = re.compile(r"<!--#ENTRY-->(.*?)<!--/ENTRY-->", re.S)
 BLOCK_KEYS = {"CHAPTER_TITLE", "CHAPTER_TIME", "SPEAKER", "TS", "COLOR", "AVATAR", "IDX", "PARAS_HTML"}
 COLORS_RE = re.compile(r"<!--COLORS:\s*(.*?)-->", re.S)
 COLOR_PAIR_RE = re.compile(r"([\w\s\u4e00-\u9fff]+?)=#([0-9A-Fa-f]{6})")
+IR_TYPES = "card|mind|stats|bars|steps|quadrant|vs|quote"  # 内容块类型唯一清单（守卫/识别共用）
+IR_BLOCK_RE = re.compile(rf"^:::({IR_TYPES})(?:\s+(.*))?$")
+MIND_IMG_RE = re.compile(r"^img:\s*(.+)$")
+QUAD_POS = {"左上": "a", "右上": "b", "左下": "c", "右下": "dd"}  # 象限位置 → 配色格（左上绿/右上黄/左下灰/右下红）
 
 
 def md_inline(s: str) -> str:
@@ -90,10 +106,9 @@ def parse_minutes_md(src: str) -> dict:
     return {"meta": _meta_of(src), "chapters": chapters}
 
 
-def parse_doc_md(src: str) -> str:
-    """极简 md → HTML：h1/h2/hr/ul/blockquote/p + 行内加粗。供 summary 模板 {{BODY}}。"""
+def _render_card_inner(lines: list) -> str:
+    """card 块内部行 → HTML：仅 - 列表/引用/段落 + 行内加粗（不支持标题/hr/嵌套块）。"""
     out, para, ul, bq = [], [], [], []
-    fence = False
 
     def flush():
         nonlocal para, ul, bq
@@ -105,16 +120,296 @@ def parse_doc_md(src: str) -> str:
             out.append("<blockquote>\n" + "\n".join(f"<p>{md_inline(x)}</p>" for x in bq) + "\n</blockquote>")
         para, ul, bq = [], [], []
 
-    for raw in src.splitlines():
+    for raw in lines:
         line = raw.strip()
+        if not line:
+            flush()
+        elif line.startswith("- "):
+            if para or bq:
+                flush()
+            ul.append(line[2:].strip())
+        elif line.startswith(">"):
+            if para or ul:
+                flush()
+            bq.append(line.lstrip("> ").strip())
+        else:
+            if ul or bq:
+                flush()
+            para.append(line)
+    flush()
+    return "\n".join(out)
+
+
+def _split_pipe(row: str) -> list:
+    """按未转义的 | 切分（\\| 视为字面量竖线）。"""
+    row = row.replace("\\|", "\x00")
+    return [c.strip().replace("\x00", "|") for c in row.split("|")]
+
+
+def _table_cells(row: str) -> list:
+    """表格行 → 单元格列表（剥首尾边框 |，按未转义 | 切分，\\| 还原为字面量）。"""
+    row = row.strip()
+    if row.startswith("|"):
+        row = row[1:]
+    if row.endswith("|") and not row.endswith("\\|"):
+        row = row[:-1]
+    return [c.strip().replace("\x00", "|") for c in row.replace("\\|", "\x00").split("|")]
+
+
+def _render_md_table(tbl: list) -> str:
+    """markdown 表格行 → .x-table HTML。tbl[0] 表头、tbl[1] 分隔行、tbl[2:] 数据行。"""
+    if len(tbl) < 3:
+        sys.exit("❌ 表格需要表头、分隔行（如 |---|---|）与至少一行数据")
+    header = _table_cells(tbl[0])
+    n = len(header)
+    if any(not c for c in header):
+        sys.exit("❌ 表格表头存在空单元格")
+    sep = _table_cells(tbl[1])
+    if len(sep) != n or any(not re.fullmatch(r":?-{3,}:?", c) for c in sep):
+        sys.exit(f"❌ 表格分隔行须为 {n} 列 --- 形式（如 |---|---|）")
+    rows = [_table_cells(r) for r in tbl[2:]]
+    if not rows:
+        sys.exit("❌ 表格缺少数据行")
+    if any(len(r) != n for r in rows):
+        sys.exit(f"❌ 表格列数与表头不一致（表头 {n} 列）")
+    head = "<tr>" + "".join(f"<th>{md_inline(c)}</th>" for c in header) + "</tr>"
+    body = "\n" + "\n".join("<tr>" + "".join(f"<td>{md_inline(c)}</td>" for c in r) + "</tr>" for r in rows)
+    return f'<table class="x-table">\n{head}{body}\n</table>'
+
+
+def _split_row2(raw: str, kind: str, usage: str) -> list:
+    """内容块行按未转义 | 切分为恰好两段，否则响亮失败。"""
+    parts = _split_pipe(raw.strip())
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        sys.exit(f"❌ :::{kind} 行格式：{usage}")
+    return parts
+
+
+def _render_ir_block(kind: str, title: str, lines: list, base_dir) -> str:
+    """内容块 → 自包含 HTML（卡片/小导图/数字卡/比例条/步骤条/象限图/对比双栏/金句块）。"""
+    if kind == "card":
+        inner = _render_card_inner(lines)
+        head = f'<div class="ir-card-title">{md_inline(title)}</div>\n' if title else ""
+        return f'<div class="ir-card">\n{head}{inner}\n</div>'
+    if kind == "mind":
+        img_rel, extra = None, []
+        for raw in lines:
+            im = MIND_IMG_RE.match(raw.strip())
+            if im:
+                if img_rel is not None:
+                    sys.exit(f"❌ :::mind 块（{title or '无标题'}）出现多行 img:——每个块只允许引用一张导图")
+                img_rel = im.group(1).strip()
+            elif raw.strip():
+                extra.append(raw.strip())
+        if img_rel is None:
+            sys.exit(f"❌ :::mind 块（{title or '无标题'}）缺少 img: 行——小导图 png 路径须写在块内 img: 行")
+        if extra:
+            sys.exit(f"❌ :::mind 块（{title or '无标题'}）除 img: 行外含无法识别的内容：{extra[0][:30]}")
+        p = Path(img_rel)
+        if not p.is_absolute():
+            p = (base_dir or Path.cwd()) / p
+        try:
+            if not p.is_file():
+                sys.exit(f"❌ :::mind 引用的导图不存在或不是文件：{p}")
+            data = p.read_bytes()
+        except OSError as e:
+            sys.exit(f"❌ :::mind 导图读取失败：{p}（{e}）")
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            sys.exit(f"❌ :::mind 引用的文件不是有效 PNG：{p}")
+        b64 = base64.b64encode(data).decode("ascii")
+        cap = md_inline(title)
+        alt = html_mod.escape(title, quote=True)
+        return (f'<figure class="ir-mind">\n<figcaption>{cap}</figcaption>\n'
+                f'<img src="data:image/png;base64,{b64}" alt="{alt}">\n</figure>')
+    if kind == "stats":
+        items = []
+        for raw in lines:
+            parts = _split_pipe(raw.strip())
+            if len(parts) > 3:
+                sys.exit("❌ :::stats 行格式：数字 | 标签 | 副标签(可选)（至多三段）")
+            if len(parts) < 2 or not parts[0] or not parts[1]:
+                sys.exit("❌ :::stats 行格式：数字 | 标签 | 副标签(可选)")
+            lbl = md_inline(parts[1]) + (f"<br>{md_inline(parts[2])}" if len(parts) > 2 and parts[2] else "")
+            items.append(f'<div class="x-stat"><div class="num">{md_inline(parts[0])}</div>'
+                         f'<div class="lbl">{lbl}</div></div>')
+        if not items:
+            sys.exit("❌ :::stats 块为空")
+        return '<div class="x-stats">\n' + "\n".join(items) + "\n</div>"
+    if kind == "bars":
+        items = []
+        for raw in lines:
+            lbl, val = _split_row2(raw, "bars", "标签 | 60%")
+            m = re.fullmatch(r"\s*(\d{1,3}(?:\.\d+)?)\s*%", val)
+            if not m:
+                sys.exit(f"❌ :::bars 百分比无法识别（须为 0–100 的数字%）：{raw.strip()[:30]}")
+            v = float(m.group(1))
+            if v > 100:
+                sys.exit(f"❌ :::bars 百分比超出 0–100：{val.strip()}")
+            items.append(f'<div class="x-bar"><span>{md_inline(lbl)}</span>'
+                         f'<div class="track"><div class="fill" style="width:{v}%"></div></div>'
+                         f'<span class="val">{md_inline(val)}</span></div>')
+        if not items:
+            sys.exit("❌ :::bars 块为空")
+        return '<div class="x-bars">\n' + "\n".join(items) + "\n</div>"
+    if kind == "steps":
+        loop, cap = False, "↺ 闭环，持续迭代"
+        a = (title or "").strip()
+        if a:
+            if a == "loop" or a.startswith("loop="):
+                loop = True
+                cap = a[5:].strip() or cap
+            else:
+                sys.exit("❌ :::steps 参数仅支持 loop 或 loop=回环说明")
+        items = []
+        for raw in lines:
+            parts = _split_pipe(raw.strip())
+            if len(parts) > 2:
+                sys.exit("❌ :::steps 行格式：标题 | 说明(可选)（至多两段）")
+            if not parts[0]:
+                sys.exit("❌ :::steps 行格式：标题 | 说明(可选)")
+            d = f'<div class="d">{md_inline(parts[1])}</div>' if len(parts) > 1 and parts[1] else ""
+            items.append(f'<div class="x-step"><div class="t">{md_inline(parts[0])}</div>{d}</div>')
+        if len(items) < 2:
+            sys.exit("❌ :::steps 至少需要两个步骤")
+        out = '<div class="x-steps">\n' + '\n<div class="x-arrow">→</div>\n'.join(items) + "\n</div>"
+        if loop:
+            cap_esc = html_mod.escape(cap, quote=True)
+            out = f'<div class="x-loopwrap">\n{out}\n<div class="x-loopback" data-cap="{cap_esc}"></div>\n</div>'
+        return out
+    if kind == "quadrant":
+        def _axis(k: str):
+            m = re.search(rf"{k}=(.+?)(?=\s+[xy]=|$)", title or "")
+            return m.group(1).strip() if m else None
+        xname = _axis("x") or "维度 X"
+        yname = _axis("y") or "维度 Y"
+        cells = {"a": None, "b": None, "c": None, "dd": None}
+        for raw in lines:
+            parts = _split_pipe(raw.strip())
+            if len(parts) > 3:
+                sys.exit("❌ :::quadrant 行格式：左上/右上/左下/右下 | 标题 | 说明(可选)（至多三段）")
+            if len(parts) < 2 or parts[0] not in QUAD_POS or not parts[1]:
+                sys.exit("❌ :::quadrant 行格式：左上/右上/左下/右下 | 标题 | 说明(可选)")
+            cls = QUAD_POS[parts[0]]
+            if cells[cls] is not None:
+                sys.exit(f"❌ :::quadrant 位置重复：{parts[0]}（每个象限只允许一行）")
+            d = f'<div class="d">{md_inline(parts[2])}</div>' if len(parts) > 2 and parts[2] else ""
+            cells[cls] = f'<div class="x-cell {cls}"><div class="t">{md_inline(parts[1])}</div>{d}</div>'
+        if any(v is None for v in cells.values()):
+            sys.exit("❌ :::quadrant 四个象限（左上/右上/左下/右下）必须齐备")
+        quad = "\n".join(cells[k] for k in ("a", "b", "c", "dd"))
+        return (f'<div class="quad-wrap">\n<div class="quad-y">{html_mod.escape(yname)} ↑高</div>\n'
+                f'<div class="x-quad">\n{quad}\n</div>\n'
+                f'<div class="quad-axes"><span>← {html_mod.escape(xname)}：低</span>'
+                f'<span>{html_mod.escape(yname)}：↓低 ｜ {html_mod.escape(xname)}：高 →</span></div>\n</div>')
+    if kind == "vs":
+        parts = _split_pipe((title or "").strip())
+        if len(parts) != 2 or not parts[0] or not parts[1]:
+            sys.exit("❌ :::vs 开头格式：:::vs 左栏标题 | 右栏标题")
+        left, right = [], []
+        for raw in lines:
+            s = raw.strip()
+            if not s.startswith("-"):
+                sys.exit("❌ :::vs 行格式：- 左内容 | 右内容")
+            seg = _split_pipe(s[1:].strip())
+            if len(seg) != 2 or not seg[0] or not seg[1]:
+                sys.exit("❌ :::vs 行格式：- 左内容 | 右内容")
+            left.append(f"<li>{md_inline(seg[0])}</li>")
+            right.append(f"<li>{md_inline(seg[1])}</li>")
+        if not left:
+            sys.exit("❌ :::vs 块为空")
+        return (f'<div class="x-vs">\n<div class="x-vs-col"><h4>{md_inline(parts[0])}</h4>'
+                f'<ul>\n' + "\n".join(left) + '\n</ul></div>\n'
+                '<div class="x-vs-mid"><span>VS</span></div>\n'
+                f'<div class="x-vs-col"><h4>{md_inline(parts[1])}</h4><ul>\n' + "\n".join(right)
+                + '\n</ul></div>\n</div>')
+    if kind == "quote":
+        who, text = None, []
+        for raw in lines:
+            s = raw.strip()
+            m = re.match(r"^——\s*(.+)$", s)
+            if m:
+                if who is not None:
+                    sys.exit("❌ :::quote 出现多行 —— 署名（至多一行）")
+                who = m.group(1)
+            elif s:
+                text.append(s)
+        if not text:
+            sys.exit("❌ :::quote 块为空")
+        body = "<br>".join(md_inline(t) for t in text)
+        w = f'<span class="who">—— {md_inline(who)}</span>' if who else ""
+        return f'<div class="pullquote">{body}{w}</div>'
+    sys.exit(f"❌ 未知内容块类型：{kind}")
+
+
+def parse_doc_md(src: str, base_dir=None) -> str:
+    """极简 md → HTML：h1/h2/hr/表格/ul/blockquote/p + 行内加粗 + ::: 内容块。
+    供 summary 模板 {{BODY}}。首个 \\n---\\n 之前视为标题/meta 头部（由模板头部承接），
+    不进正文——避免 meta 行在正文重复渲染成引用块。"""
+    parts = re.split(r"(?m)^---[ \t]*\r?$", src, maxsplit=1)
+    if len(parts) > 1:
+        head_lines = [ln.strip() for ln in parts[0].splitlines() if ln.strip()]
+        # 仅当 --- 之前全部是标题/meta 行（# 标题或 > 引用）才视为头部剥离；否则 --- 按正文分隔线处理
+        if head_lines and all(re.match(r"^(#{1,6}\s|>\s)", ln) for ln in head_lines):
+            src = parts[1]
+    out, para, ul, bq = [], [], [], []
+    fence = False
+    blk = None  # [kind, title, lines] —— ::: 内容块收集中
+
+    def flush():
+        nonlocal para, ul, bq
+        if para:
+            out.append("<p>" + "<br>\n".join(md_inline(x) for x in para) + "</p>")
+        if ul:
+            out.append("<ul>\n" + "\n".join(f"<li>{md_inline(x)}</li>" for x in ul) + "\n</ul>")
+        if bq:
+            out.append("<blockquote>\n" + "\n".join(f"<p>{md_inline(x)}</p>" for x in bq) + "\n</blockquote>")
+        para, ul, bq = [], [], []
+
+    raws = src.splitlines()
+    i = 0
+    while i < len(raws):
+        raw = raws[i]
+        i += 1
+        line = raw.strip()
+        if blk is not None:
+            if line == ":::":
+                out.append(_render_ir_block(blk[0], blk[1], blk[2], base_dir))
+                blk = None
+            elif IR_BLOCK_RE.match(line):
+                sys.exit(f"❌ 内容块不支持嵌套（{blk[0]} 块内出现：{line[:24]}）")
+            else:  # 其他 ::: 前缀行（如误打的 ::::）按块内普通内容处理，不闭合
+                blk[2].append(raw)
+            continue
         if line.startswith("```"):
             fence = not fence
             flush()
             continue
         if fence:
             continue
+        im = IR_BLOCK_RE.match(line)
+        if im:
+            flush()
+            blk = [im.group(1), (im.group(2) or "").strip(), []]
+            continue
+        if line == ":::":
+            flush()
+            sys.exit("❌ 孤立的 ::: 结束标记（缺少 ::: 开块行）")
+        if line.startswith(":::"):
+            flush()
+            sys.exit(f"❌ 无法识别的内容块标记：{line[:24]}（支持 card/mind/stats/bars/steps/quadrant/vs/quote，结束行为独立一行 :::）")
+        if line.startswith("|"):
+            flush()
+            tbl = [line]
+            while i < len(raws) and raws[i].lstrip().startswith("|"):
+                tbl.append(raws[i].strip())
+                i += 1
+            out.append(_render_md_table(tbl))
+            continue
         if not line:
             flush()
+        elif line.startswith("### "):
+            flush()
+            out.append(f"<h3>{md_inline(line[4:].strip())}</h3>")
         elif line.startswith("## "):
             flush()
             out.append(f"<h2>{md_inline(line[3:].strip())}</h2>")
@@ -136,6 +431,8 @@ def parse_doc_md(src: str) -> str:
             if ul or bq:
                 flush()
             para.append(line)
+    if blk is not None:
+        sys.exit(f"❌ :::{blk[0]} 块未闭合（缺 ::: 结束行）：{blk[1] or '无标题'}")
     flush()
     return "\n".join(out)
 
@@ -158,12 +455,19 @@ def _expand_entry(skel: str, e: dict) -> str:
 
 
 def expand(tpl: str, ctx: dict) -> str:
-    """占位符引擎：IF:MINDMAP 条件块 → #CHAPTER/#ENTRY 可重复块 → 单值 {{KEY}}。
-    值替换前对模板预扫一次：ctx 键 ∪ 块内键之外的 {{KEY}} 视为模板错误并列出；
-    替换后不回扫输出（避免正文值里的字面量被误报/二次注入）。
+    """占位符引擎：IF:<KEY> 通用条件块 → #CHAPTER/#ENTRY 可重复块 → 单值 {{KEY}}。
+    IF 块在 ctx 对应键为非空字符串时保留内容（剥标记），否则整块删除（{{MINDMAP_B64}}、
+    {{DURATION}} 等均可条件承接）；值替换前对模板预扫一次：ctx 键 ∪ 块内键之外的
+    {{KEY}} 视为模板错误并列出；替换后不回扫输出（避免正文值里的字面量被误报/二次注入）。
     """
-    # 1) 条件块：有 MINDMAP_B64 保留内容（剥标记），否则整块删除
-    tpl = IF_MINDMAP_RE.sub(lambda m: m.group(1) if ctx.get("MINDMAP_B64") else "", tpl)
+    # 1) 条件块：对应 ctx 键非空保留、空删除（块名经 IF_KEY_ALIAS 映射到 ctx 键）。
+    #    支持嵌套（如 IF:DATE 内含 IF:DURATION）：单遍替换后内层标记成为顶层匹配，迭代至不动点
+    for _ in range(8):
+        resolved = IF_BLOCK_RE.sub(
+            lambda m: m.group(2) if str(ctx.get(IF_KEY_ALIAS.get(m.group(1), m.group(1)), "")) else "", tpl)
+        if resolved == tpl:
+            break
+        tpl = resolved
 
     # 2) 预扫未知占位符（IF 剥离后、任何值替换前）
     unknown = sorted({k for k in KEY_RE.findall(tpl) if k not in set(ctx) | BLOCK_KEYS})
@@ -243,7 +547,7 @@ def _head_ctx(md_text: str, **head) -> dict:
     png = head.get("mindmap_png")
     ctx = {
         "TITLE": head.get("title") or (h1.group(1).strip() if h1 else "会议纪要"),
-        "KICKER": head.get("kicker") or "MEETING MINUTES",
+        "KICKER": head.get("kicker") if head.get("kicker") is not None else "MEETING MINUTES",
         "DATE": head.get("date") or (parts[0] if parts else ""),
         "DURATION": head.get("duration") or duration,
         "SPEAKERS_LINE": head.get("speakers_line") or meta.get("发言人", ""),
@@ -262,6 +566,8 @@ def _guard_mindmap(tpl: str, png) -> None:
 def render_minutes(md_text: str, tpl: str, title=None, kicker=None, date=None, duration=None,
                    speakers_line=None, source_url=None, mindmap_png=None) -> str:
     """实录模板渲染：解析 → 配色/头像/序号 → 头部 ctx + chapters → expand。"""
+    if any(IR_BLOCK_RE.match(ln.strip()) for ln in md_text.splitlines()):
+        sys.exit(f"❌ 内容块（:::{IR_TYPES.replace('|', '/:::')}）仅 summary 版式支持；minutes 版式请删除内容块或改用普通段落")
     _guard_mindmap(tpl, mindmap_png)
     preset = _colors_comment(tpl)
     tpl = _strip_colors(tpl)
@@ -294,19 +600,20 @@ def render_minutes(md_text: str, tpl: str, title=None, kicker=None, date=None, d
 
 
 def render_doc(md_text: str, tpl: str, title=None, kicker=None, date=None, duration=None,
-               speakers_line=None, source_url=None, mindmap_png=None) -> str:
-    """总结模板渲染：{{BODY}} = parse_doc_md(md_text)；模板缺 {{BODY}} 视为错误。"""
+               speakers_line=None, source_url=None, mindmap_png=None, base_dir=None) -> str:
+    """总结模板渲染：{{BODY}} = parse_doc_md(md_text)；模板缺 {{BODY}} 视为错误。
+    base_dir 为 :::mind 块 img: 相对路径的解析基准（缺省调用方 cwd）。"""
     _guard_mindmap(tpl, mindmap_png)
     tpl = _strip_colors(tpl)
     if "{{BODY}}" not in tpl:
         sys.exit("❌ summary 模板必须包含 {{BODY}} 占位符")
     # 思维导图由 --mindmap 注入模板 IF 块；md 自带的导图附录（图片链接/mermaid 源码）整体剥离，避免源码漏出与重复
     md_text = re.split(r"^##\s*附[:：]\s*思维导图.*$", md_text, maxsplit=1, flags=re.M)[0].rstrip() + "\n"
-    # summary 缺省 kicker 与 minutes 区分（_head_ctx 通用缺省 "MEETING MINUTES" 仅供 minutes）
-    ctx = _head_ctx(md_text, title=title, kicker=kicker or "MEETING SUMMARY", date=date,
+    # summary 缺省 kicker 与 minutes 区分；显式传空串（--kicker ""）表示不显示眉标
+    ctx = _head_ctx(md_text, title=title, kicker=kicker if kicker is not None else "MEETING SUMMARY", date=date,
                     duration=duration, speakers_line=speakers_line, source_url=source_url,
                     mindmap_png=mindmap_png)
-    ctx["BODY"] = parse_doc_md(md_text)
+    ctx["BODY"] = parse_doc_md(md_text, base_dir=base_dir)
     return expand(tpl, ctx)
 
 
@@ -357,7 +664,7 @@ def main():
     if a.template.rsplit("/", 1)[-1] == "minutes":
         out_html = render_minutes(md_text, tpl, **head)
     else:
-        out_html = render_doc(md_text, tpl, **head)
+        out_html = render_doc(md_text, tpl, base_dir=a.md.resolve().parent, **head)
 
     out = a.out or a.md.with_suffix(".html")
     if out.resolve() == a.md.resolve():

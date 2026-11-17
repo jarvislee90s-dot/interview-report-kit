@@ -53,7 +53,7 @@ main{max-width:1180px;margin:0 auto;padding:26px 20px 90px}
 .txt strong{color:var(--navy)}
 mark{background:#F3E3B5;padding:0 2px}
 #backtop{position:fixed;right:26px;bottom:30px;width:42px;height:42px;border-radius:3px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-size:18px;cursor:pointer;display:none;box-shadow:0 4px 14px rgba(27,42,74,.35);z-index:60}
-footer{max-width:1180px;margin:0 auto;padding:0 20px 44px;color:#9a9588;font-size:12px;text-align:center}
+.mast-kicker:empty,.kicker:empty{display:none}footer{max-width:1180px;margin:0 auto;padding:0 20px 44px;color:#9a9588;font-size:12px;text-align:center}
 footer a{color:#9a9588}
 @media print{
  nav,#backtop,#progress,.search-wrap,.legend{display:none!important}
@@ -80,9 +80,9 @@ footer a{color:#9a9588}
         <h1>{{TITLE}}</h1>
         <div class="mast-sub">{{SPEAKERS_LINE}}</div>
         <table class="meta-table">
-          <tr><th>会议时间</th><td>{{DATE}}（时长 {{DURATION}}）</td></tr>
+          <tr><th>会议时间</th><td>{{DATE}}<!--IF:DURATION-->（时长 {{DURATION}}）<!--/IF:DURATION--></td></tr>
           <tr><th>发言人</th><td>{{SPEAKERS_LINE}}</td></tr>
-          <tr><th>记录来源</th><td><a href="{{SOURCE_URL}}">飞书妙记实录</a></td></tr>
+          <tr><!--IF:SOURCE_URL--><th>记录来源</th><td><a href="{{SOURCE_URL}}">原始实录链接</a></td></tr><!--/IF:SOURCE_URL-->
         </table>
         <div class="legend"><span class="legend-cap">发言人以颜色区分，可按姓名搜索定位</span></div>
       </header>

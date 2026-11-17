@@ -11,11 +11,11 @@ description: "会议/访谈实录→纪要/总结 HTML 报告套件。触发条�
 输出：**中间 markdown**（原始实录 → 修正实录 → 会议总结）+ **两份自包含 HTML 报告**：
 
 - 访谈纪要.html —— 按发言人时间块组织的全文纪要
-- 会议总结.html —— 分主题要点总结（可内嵌思维导图）
+- 会议总结.html —— 分主题要点总结（可内嵌思维导图与章节级内容块卡片/小导图）
 
 HTML 由 `reference/templates/` 下 **5 套模板** 承载样式：`research-report`（调研报告）/ `clean-doc`（简洁文档）/ `modern-card`（卡片）/ `chat-bubble`（对话气泡）/ `timeline`（时间线），每套均含 `minutes`（纪要）与 `summary`（总结）两个版式。
 
-流程 = 6 个脚本环节（爬取→转 md→本地 ASR→机械校正→渲染）+ 3 个 LLM 环节（逐段比对校正→润色→写总结/思维导图）。LLM 环节的操作细则见 `reference/pipeline.md`（必读）。
+流程 = 6 个脚本环节（爬取→转 md→本地 ASR→机械校正→渲染）+ 4 个 LLM 环节（逐段比对校正→润色→写总结→可视化组件选用）。LLM 环节的操作细则见 `reference/pipeline.md`（必读），组件选用触发条件见根目录 `AGENTS.md`。
 
 ## 2. 环境前置
 
@@ -145,6 +145,10 @@ Agent 按 `reference/pipeline.md` 润色原则**就地改写** `会议实录（�
 
 Agent 按 `reference/pipeline.md` 总结结构写 `会议总结.md`：头部 meta 行（`> ` 格式）+ 概览 + 按主题 `##` 分节 + 要点列表 + 引用块点睛 + 后续跟进。**总结正文分节用 `##`；首行 `# 标题` 由渲染承接**（模板取其作 TITLE，正文 h1 自动隐藏）。
 
+### ⑥′ 可视化组件选用（可选，无合适场景跳过）
+
+通读 `会议总结.md`，按根目录 **`AGENTS.md` §2 的触发条件**识别可可视化的段落（对比→表格、顺序→步骤条、量级→数字卡/比例条、二维分类→象限图、二元对照→对比双栏、点睛原话→金句块），将其**就地改写**为对应组件块（改写而非复制，删掉被替代的文字列表）；语法细则见 `reference/pipeline.md` §3.5。纪律：单篇 ≤6 处、无合适场景不硬用。完成后进 ⑦。
+
 ### ⑦ 思维导图
 
 Agent 按 `reference/pipeline.md` 写 `思维导图.mmd`（mermaid mindmap），然后：
@@ -165,6 +169,16 @@ python <skill>/scripts/render.py 会议总结.md --template research-report/summ
 
 - 模板共 5 set（`chat-bubble` / `clean-doc` / `modern-card` / `research-report` / `timeline`）× 2 版式（minutes/summary）；**纪要与总结建议同 set**。无时间戳来源（A2 纯文本文档）**不建议选 timeline**（时间轴版式依赖时间戳；其余 4 套对空时间戳安全降级）。
 - `--mindmap` 把 png base64 内嵌进页面（触发模板 `IF:MINDMAP` 块；不传则该块自动隐藏）。`--mindmap` 仅 summary 版式支持（模板含导图承接块）；minutes 版式传 `--mindmap` 会报错。
+- **内容块（仅 summary 版式）**：总结 md 的 `##` 章节内可嵌以下块（均须成对闭合、不嵌套；minutes 版式出现任一块响亮失败；选用触发条件见根目录 AGENTS.md，细则见 pipeline.md §3.5）：
+  - `:::card <标题>` … `:::` 结构化卡片（内部仅列表/引用/段落）
+  - `:::mind <标题>` + `img: <png>` … `:::` 小导图（base64 内嵌，png 路径相对总结 md 所在目录）
+  - `:::stats`（行：`数字 | 标签 | 副标签(可选)`）大字数字卡
+  - `:::bars`（行：`标签 | 60%`）比例条
+  - `:::steps [loop=回环说明]`（行：`标题 | 说明(可选)`）步骤条/闭环步骤条
+  - `:::quadrant x=横轴名 y=纵轴名`（行：`左上/右上/左下/右下 | 标题 | 说明(可选)`）2×2 象限图
+  - `:::vs 左标题 | 右标题`（行：`- 左内容 | 右内容`）对比双栏
+  - `:::quote`（正文行 + `—— 署名` 行）金句块
+  - 另支持 **markdown 表格**（`| a | b |` + `|---|---|`，无需块语法）
 - 可选 `--title` / `--kicker` / `--source-url` / `--out`（缺省 `<md>.html`；禁止与输入同文件）。
 - 头部信息自动从 md meta 行读取：`> 来源：`（→SOURCE_URL）、`> 会议时间：2026-03-10 09:06 · 时长 1:06:24 · …`（→DATE/DURATION）。发言人两形态：原始版头部 `> 发言人 8 人：A、B…` 不匹配 meta 正则，SPEAKERS_LINE 由引擎按实录发言人自动重组；润色版/总结版建议写 `> 发言人：名字、名字`（全角冒号紧跟"发言人"，此形态才会进 SPEAKERS_LINE）。
 - 发言人配色自动按出现顺序分配；模板内 `<!--COLORS: 名=#hex,…-->` 注释可预设发言人配色。
@@ -176,7 +190,7 @@ python <skill>/scripts/render.py 会议总结.md --template research-report/summ
 python -m http.server 8000
 ```
 
-浏览器抽查 `http://localhost:8000/访谈纪要.html` 与 `http://localhost:8000/会议总结.html`（章节导航、发言人配色、思维导图、打印预览）。
+浏览器抽查 `http://localhost:8000/访谈纪要.html` 与 `http://localhost:8000/会议总结.html`（章节导航、发言人配色、思维导图、打印预览）。总结含可视化组件时，**必须加窄屏检查**：视口 ≤640px（或设备模拟）确认无横向溢出（`document.documentElement.scrollWidth ≤ clientWidth`）、组件间无遮挡——组件 CSS 只做桌面目检是本仓库发生过的事故（2026-11-16 组件版步骤条手机溢出 + 回环标注压正文）。
 
 ### 快速总结线（仅录音 · 单产物，跳过 ①②④⑤）
 
@@ -208,7 +222,8 @@ python -m http.server 8000
 
 - **md 是唯一事实源**：所有中间 md 随时可手动编辑，改完**重跑 ⑧** 即可重新出 HTML；不要手改 HTML。
 - `render.py` 是独立 CLI，可脱离流水线给**任意 markdown** 套模板：纪要版式要求 `**发言人** 时间` 块与 `## 章节` 结构，summary 版式只需普通 md（`{{BODY}}` 承接）。
-- **自定义模板**：复制 `reference/templates/<set>/` 目录改样式即成新模板，改完用 `python <skill>/scripts/doctor.py --check-template reference/templates/<新set>/minutes.html` 校验占位符契约。注意两点：
+- **自定义模板**：复制 `reference/templates/<set>/` 目录改样式即成新模板，改完用 `python <skill>/scripts/doctor.py --check-template reference/templates/<新set>/minutes.html` 校验占位符契约。注意三点：
+  - 可选头部值用条件块承接：`<!--IF:KEY-->…{{KEY}}…<!--/IF:KEY-->`（键非空保留、空删除；如 `<!--IF:DURATION-->（时长 {{DURATION}}）<!--/IF:DURATION-->`），避免空值出现「（时长 ）」类残字；块名与 ctx 键不同者经渲染引擎 `IF_KEY_ALIAS` 映射（IF:MINDMAP→MINDMAP_B64）。
   - 模板中 `<!-- 复制模板时改：日期 -->2026-XX-XX`、`<!-- 复制模板时改：品牌名 -->` 等标记处需替换为实际值（HTML 注释，不影响渲染，但漏改会原样出现在页面里）。
   - `<!--COLORS: 名=#hex,…-->` 注释可预设发言人配色：名字须与实录发言人**完全一致**（含前缀/空格），未列出者按引擎调色板顺序自动配色；该注释渲染时自动剔除。
 - **并行**：③ ASR 慢，可与 ①② 同时启动（ASR 只需要音频文件，不需要妙记数据）。

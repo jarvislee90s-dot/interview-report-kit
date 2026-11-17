@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""doctor.py —— 环境自检；--check-template 校验模板占位符。退出码 0=全部可用。"""
+"""doctor.py —— 环境自检；--check-template 校验模板占位符契约与组件响应式断点。退出码 0=全部可用。"""
 import re
 import shutil
 import sys
@@ -60,6 +60,10 @@ def check_template(path: Path) -> int:
         problems.append("minutes 模板必须包含 <!--#CHAPTER-->…<!--/CHAPTER--> 可重复块")
     if path.stem == "minutes" and "<!--#ENTRY-->" not in txt:
         problems.append("minutes 模板必须包含 #ENTRY 块")
+    # 组件响应式闸门：容忍格式变化（.x-steps 与 { 间空格、冒号后空格）；已知局限——注释中的断点文本、
+    # 断点写在无关选择器上无法识别（doctor 不做 CSS 解析，属文本级 tripwire）
+    if path.stem == "summary" and re.search(r"\.x-steps\s*\{", txt) and not re.search(r"max-width\s*:\s*640px", txt):
+        problems.append("summary 模板含可视化组件（.x-steps）但缺少窄屏断点（@media max-width:640px）——组件在手机宽度会溢出/遮挡")
     for p in problems:
         print("  ❌ " + p)
     if not problems:
