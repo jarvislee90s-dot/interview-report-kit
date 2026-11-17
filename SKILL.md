@@ -1,6 +1,6 @@
 ---
 name: interview-report-kit
-description: "会议/访谈实录→纪要/总结 HTML 报告套件。触发条件：用户提供会议转写链接（飞书妙记、腾讯会议录制分享）或本地纪要文档（md/txt/word/pdf）或本地录音，要求生成访谈纪要、会议总结、网页版报告；或说'整理访谈实录''生成访谈纪要HTML'；或仅提供访谈/纪要 markdown 要求套模板渲染 HTML。"
+description: "会议/访谈实录→纪要/总结/图文讲义 HTML 报告套件。触发条件：用户提供会议转写链接（飞书妙记、腾讯会议录制分享）或本地纪要文档（md/txt/word/pdf）或本地录音，要求生成访谈纪要、会议总结、网页版报告；或提供课件 PDF 要求生成图文讲义；或说'整理访谈实录''生成访谈纪要HTML''做图文讲义'；或仅提供访谈/纪要 markdown 要求套模板渲染 HTML。"
 ---
 
 # interview-report-kit
@@ -199,6 +199,33 @@ python -m http.server 8000
 3. ⑦ 思维导图（默认生成；用户明确要求"最快"时省略）→ ⑧ 仅渲染 summary 版式。
 
 产物：`会议总结.md` + `会议总结.html`（无 访谈纪要.html / 会议实录（修正）.md / corrections.json）。
+
+### 图文讲义线（课件 PDF + 实录 → 图文讲义，可选分支）
+
+**触发条件**：用户提供课件 PDF（课程 PPT / 讲义），要求与实录融合生成图文讲义。
+
+**前置**：⑧ 已产出会议实录（修正）.md（或用户直接提供润色后的实录 md）。
+
+1. **课件页渲染**：PyMuPDF 逐页渲染课件 PDF 为 JPEG（1400px 宽），存入 `slides/` 文件夹。
+2. **页组映射**：按实录章节结构将课件页归组——相邻同类页合并为一个页组。
+3. **文字嵌入**：按映射表将实录段落分配到对应页组下方（原文版取原始段落 / 润色版取整理文字）。
+4. **渲染**：生成自包含 HTML（引用 slides/ 文件夹）+ 可选竖版 A4 PDF。
+
+生成脚本：`scripts/generate_courseware_handout.py`（页组映射硬编码于脚本 BLOCKS 列表，逐课程定制）。
+
+产出：`图文讲义.html` + `图文讲义.pdf`（竖版 A4）。详见 `skills/courseware-handout/SKILL.md`。
+
+### 技能拆分说明
+
+本项目的完整管线拆分为三个可独立触发的技能（详见 `skills/` 目录下各 SKILL.md）：
+
+| 技能 | 入口 | 定位 | 依赖 |
+|---|---|---|---|
+| **transcript-kit** | 取稿润色 | 来源获取→合并→时间轴剥离→润色→实录修正稿 | 独立 |
+| **meeting-report** | 纪要总结 | 组件编排→渲染纪要+总结 HTML | 依赖 transcript-kit 产出 |
+| **courseware-handout** | 图文讲义 | 课件页图+实录文字融合→图文讲义 | 依赖 transcript-kit 产出 + 课件 PDF |
+
+三个技能共用同一套 scripts/ 和 templates/，各技能 SKILL.md 描述自己的触发条件、工作流步骤和输入输出约定。
 
 ## 4. 产物结构
 
