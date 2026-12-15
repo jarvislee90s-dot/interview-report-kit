@@ -4,53 +4,124 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
-<!-- modern-card/minutes · 亮色卡片版 -->
-<!-- 发言人配色预设：在下一行写 COLORS 注释，格式为 名字=#十六进制，多人逗号分隔；名字须与实录发言人完全一致，未列出者按调色板自动配色；该注释渲染时剔除 -->
+<!-- modern-card/minutes · Bento 便当盒网格 + 左侧章节目录导航版 -->
+<!--COLORS: demo 张三=#4F46E5, 李四=#0EA5E9, demo王五=#10B981, 赵六=#F59E0B, 孙七=#EF4444, 周八=#EC4899, 吴九=#14B8A6, 郑十=#8B5CF6｜说明：名字须与实录发言人完全一致；未列出者按引擎调色板顺序自动配色；本行渲染时自动剔除-->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#f4f6fa;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#2563EB;--navy:#1e3a8a;}
-body{background:var(--bg);color:var(--ink);font:15.5px/1.9 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:26px 20px 80px}
-.hero{background:var(--navy) linear-gradient(135deg,var(--navy),var(--accent) 55%,#4F46E5);border-radius:18px;color:#fff;padding:32px 34px 26px;box-shadow:0 12px 32px rgba(30,58,138,.25)}
-.kicker{font-size:11px;letter-spacing:3px;opacity:.85;margin-bottom:8px}
-.hero h1{font-size:26px;margin-bottom:10px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.chips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:3px 12px;border-radius:999px;font-size:12.5px}
-h2.ch{font-size:18px;margin:26px 0 10px;color:var(--navy)}
-.entry{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid #ddd;border-radius:14px;padding:15px 19px;margin:11px 0;transition:box-shadow .15s}
-.entry:hover{box-shadow:0 4px 18px rgba(31,41,55,.1)}
-.avatar{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex-shrink:0;margin-top:2px}
+html{scroll-behavior:smooth}
+:root{--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#4f46e5;--soft:#eef2ff;}
+body{background:var(--bg);color:var(--ink);font:15px/1.85 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+/* Bento 便当盒题头 */
+.bento{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:24px}
+.bento-main{grid-row:span 2;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px;display:flex;flex-direction:column;justify-content:center}
+.kicker{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:700;margin-bottom:8px}
+.bento-main h1{font-size:25px;color:var(--ink);line-height:1.3;letter-spacing:-0.3px}
+.bento-tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;justify-content:center}
+.bento-tile.accent{background:var(--soft);border-color:#c7d2fe}
+.tile-lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.tile-val{font-size:14px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.bento-tile.wide{grid-column:span 2}
+.search-box{display:flex;align-items:center;gap:8px;width:100%}
+#q{border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13.5px;width:100%;outline:none;background:var(--bg)}
+#q:focus{border-color:var(--accent);background:#fff}
+#searchCount{font-size:12px;color:var(--accent);white-space:nowrap;font-weight:600}
+/* 左右分栏：左侧目录 + 右侧流 */
+.layout{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start}
+.toc{position:sticky;top:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px}
+.toc-h{font-size:11.5px;font-weight:700;color:var(--muted);padding:0 8px 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.toc a{display:block;font-size:13px;color:var(--muted);text-decoration:none;padding:5px 8px;border-radius:6px;line-height:1.45;margin:2px 0;transition:all .15s}
+.toc a:hover{background:var(--soft);color:var(--accent)}
+.stream{min-width:0}
+h2.ch{font-size:17.5px;margin:26px 0 12px;color:var(--ink);display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.chapter:first-child h2.ch{margin-top:0}
+h2.ch small{font-size:12px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.entry{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 18px;margin:10px 0;transition:border-color .15s}
+.entry:hover{border-color:#c7d2fe}
+.entry.nomatch{opacity:.2}
+.avatar{width:36px;height:36px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;margin-top:2px}
 .main{flex:1;min-width:0}
-.head{display:flex;align-items:baseline;gap:10px;margin-bottom:3px}
+.head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 .sname{font-weight:700;font-size:14px}
-.ts{font-size:12px;color:var(--muted)}
-.idx{font-size:11px;color:#c0c6d0;margin-left:auto}
-p{margin:7px 0;overflow-wrap:anywhere;word-break:break-word}
-strong{color:var(--navy)}
-.mast-kicker:empty,.kicker:empty{display:none}footer{max-width:960px;margin:0 auto;padding:0 20px 40px;color:#9ca3af;font-size:12px;text-align:center}
-@media print{.entry{break-inside:avoid;box-shadow:none}.hero{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.ts{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.idx{font-size:11px;color:#cbd5e1;margin-left:auto}
+p{margin:6px 0;overflow-wrap:anywhere;word-break:break-word}
+strong{color:var(--accent)}
+mark{background:#fef08a;padding:0 2px;border-radius:2px}
+.mast-kicker:empty,.kicker:empty{display:none}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12px;text-align:center}
+footer a{color:var(--accent)}
+@media (max-width:820px){
+  .bento{grid-template-columns:1fr 1fr}
+  .bento-main{grid-column:span 2;grid-row:auto}
+  .layout{grid-template-columns:1fr}
+  .toc{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:16px 12px 60px}
+  .bento{grid-template-columns:1fr}
+  .bento-main,.bento-tile.wide{grid-column:auto}
+  .entry{padding:12px;gap:10px}
+}
+@media print{
+  .toc,.search-box{display:none!important}
+  .layout{grid-template-columns:1fr}
+  .entry{break-inside:avoid}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hero">
-    <div class="kicker">{{KICKER}}</div>
-    <h1>{{TITLE}}</h1>
-    <div class="chips"><span>{{DATE}}</span><!--IF:DURATION--><span>时长 {{DURATION}}</span><!--/IF:DURATION--><span>{{SPEAKERS_LINE}}</span></div>
-  </div>
-<!--#CHAPTER-->
-  <h2 class="ch">{{CHAPTER_TITLE}}（{{CHAPTER_TIME}}）</h2>
-<!--#ENTRY-->
-  <article class="entry" style="border-left-color:{{COLOR}}">
-    <div class="avatar" style="background:{{COLOR}}">{{AVATAR}}</div>
-    <div class="main">
-      <div class="head"><span class="sname" style="color:{{COLOR}}">{{SPEAKER}}</span><span class="ts">{{TS}}</span><span class="idx">#{{IDX}}</span></div>
-      {{PARAS_HTML}}
+  <header class="bento">
+    <div class="bento-main">
+      <div class="kicker">{{KICKER}}</div>
+      <h1>{{TITLE}}</h1>
     </div>
-  </article>
+    <div class="bento-tile accent"><div class="tile-lbl">日期<!--IF:DURATION--> · 时长<!--/IF:DURATION--></div><div class="tile-val">{{DATE}}<!--IF:DURATION--> · {{DURATION}}<!--/IF:DURATION--></div></div>
+    <div class="bento-tile"><div class="tile-lbl">站内检索</div><div class="search-box"><input id="q" placeholder="搜索关键词…"><span id="searchCount"></span></div></div>
+    <div class="bento-tile wide"><div class="tile-lbl">参与发言人</div><div class="tile-val">{{SPEAKERS_LINE}}</div></div>
+  </header>
+  <div class="layout">
+    <aside class="toc" id="toc"><div class="toc-h">章节目录</div></aside>
+    <div class="stream">
+<!--#CHAPTER--><section class="chapter">
+      <h2 class="ch"><span>{{CHAPTER_TITLE}}</span><small>{{CHAPTER_TIME}}</small></h2>
+<!--#ENTRY-->
+      <article class="entry" data-speaker="{{SPEAKER}}" id="e{{IDX}}">
+        <div class="avatar" style="background:{{COLOR}}">{{AVATAR}}</div>
+        <div class="main">
+          <div class="head"><span class="sname" style="color:{{COLOR}}">{{SPEAKER}}</span><span class="ts">{{TS}}</span><span class="idx">#{{IDX}}</span></div>
+          {{PARAS_HTML}}
+        </div>
+      </article>
 <!--/ENTRY-->
-<!--/CHAPTER-->
+    </section><!--/CHAPTER-->
+    </div>
+  </div>
 </div>
-<footer>来源链接：<a href="{{SOURCE_URL}}" style="color:#9ca3af">飞书妙记</a><!--IF:DATE--> · {{DATE}}<!--/IF:DATE--></footer>
+<footer>本文档为结构化会议纪要<!--IF:DATE--> · {{DATE}}<!--/IF:DATE--> · <!--IF:SOURCE_URL--><a href="{{SOURCE_URL}}">原始记录</a><!--/IF:SOURCE_URL--></footer>
+<script>
+const toc=document.getElementById('toc');
+document.querySelectorAll('h2.ch').forEach((h,i)=>{
+  const id='ch-'+(i+1);h.id=id;
+  const a=document.createElement('a');a.href='#'+id;a.textContent=h.querySelector('span').textContent;
+  toc.appendChild(a);
+});
+const cards=[...document.querySelectorAll('.entry')];
+cards.forEach(c=>{c.dataset.orig=c.querySelector('.main').innerHTML;});
+document.getElementById('q').addEventListener('input',e=>{
+  const term=e.target.value.trim();let hits=0;
+  cards.forEach(c=>{
+    const m=c.querySelector('.main');
+    if(!term){m.innerHTML=c.dataset.orig;c.classList.remove('nomatch');return;}
+    const re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+    let cnt=0;
+    m.querySelectorAll('p').forEach(p=>{p.innerHTML=p.textContent.replace(re,x=>{cnt++;return '<mark>'+x+'</mark>';});});
+    hits+=cnt;
+    c.classList.toggle('nomatch',cnt===0&&!c.dataset.speaker.includes(term));
+  });
+  document.getElementById('searchCount').textContent=term?(hits+'处'):'';
+});
+</script>
 </body>
 </html>

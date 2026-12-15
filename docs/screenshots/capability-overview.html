@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f6f4ee;font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#26282e;padding:28px}
+.canvas{max-width:1140px;margin:0 auto;background:#fffdf9;border:1px solid #e3ded2;border-top:4px solid #1B2A4A;padding:26px 30px;border-radius:4px}
+.kicker{font-size:11px;letter-spacing:3px;color:#a8842c;font-weight:800;margin-bottom:4px}
+h1{font-family:Georgia,'STZhongsong',serif;font-size:22px;color:#1B2A4A;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid #e3ded2}
+.flow{display:grid;grid-template-columns:1fr 36px 1fr 36px 1.25fr;align-items:stretch;gap:6px}
+.col{background:#faf8f2;border:1px solid #e3ded2;border-radius:4px;padding:14px}
+.col-h{font-size:13px;font-weight:800;color:#fff;background:#1B2A4A;padding:5px 10px;border-radius:3px;margin-bottom:12px;text-align:center;letter-spacing:1px}
+.col-h.gold{background:#a8842c}
+.col-h.teal{background:#0f766e}
+.card{background:#fff;border:1px solid #e3ded2;border-left:3px solid #1B2A4A;padding:8px 11px;border-radius:3px;margin-bottom:9px}
+.card:last-child{margin-bottom:0}
+.card.gold{border-left-color:#a8842c}
+.card.teal{border-left-color:#0f766e}
+.card b{display:block;font-size:13px;color:#1B2A4A;margin-bottom:2px}
+.card span{font-size:12px;color:#57534e;display:block}
+.arrow{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#a8842c}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:11.5px;background:#F1EEE4;border:1px solid #e3ded2;color:#1B2A4A;padding:2px 8px;border-radius:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="kicker">INTERVIEW-REPORT-KIT · CAPABILITY MAP</div>
+  <h1>一图看懂：多源输入 → 参数开关 → 4×2 产物矩阵</h1>
+  <div class="flow">
+    <div class="col">
+      <div class="col-h">1. 多源资产输入</div>
+      <div class="card"><b>飞书妙记 / 腾讯会议</b><span>自动抓取段落与发言人归属</span></div>
+      <div class="card"><b>本地音视频（m4a / mp3）</b><span>FunASR 分离 / Whisper 交叉纠错</span></div>
+      <div class="card"><b>已有文档（md / docx / pdf）</b><span>纯文本提取 + 议题结构化</span></div>
+      <div class="card"><b>PPT / PDF 课件</b><span>无损转图 + 显式图文映射矩阵</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="col-h gold">2. 自然语言参数开关</div>
+      <div class="card gold"><b>皮肤风格（8 套可选）</b><span>研报 / 暗夜黑金 / 经济学人 / 卡片 / 气泡 / 时间轴 / 极简</span></div>
+      <div class="card gold"><b>语言与结构加工</b><span>书面化 vs 保留口语 · 专题问答分区 · 术语脚注</span></div>
+      <div class="card gold"><b>安全与格式开关</b>
+        <div class="tags">
+          <span class="tag">隐去时间轴</span><span class="tag">公开脱敏</span>
+          <span class="tag">思维导图</span><span class="tag">不断表 A4 PDF</span>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="col-h teal">3. 4×2 交付产物矩阵</div>
+      <div class="card teal"><b>① 访谈纪要（普通版 / 组件问答版）</b><span>按发言人着色 · 关键词搜索 · Q/A 专题分区</span></div>
+      <div class="card teal"><b>② 会议总结（普通版 / 组件丰富版）</b><span>数字卡 · 比例条 · 步骤条 · 象限图 · 双栏 · 导图</span></div>
+      <div class="card teal"><b>③ 课件图文讲义（原话版 / 书面脚注版）</b><span>PPT 页图 + 讲解段落精准配对 · 100% 覆盖校验</span></div>
+      <div class="card teal"><b>④ 图文讲义 + 纪要合刊（混合场次）</b><span>按时间分界 · 上半场讲义 + 下半场问答 + 全文导图</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

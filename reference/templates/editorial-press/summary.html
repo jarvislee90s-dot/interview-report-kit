@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- editorial-press/summary · 杂志社论排版风（温暖新闻纸底 + 导语首字下沉 + 社论引语框）· 占位符契约见 doctor --check-template -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{--bg:#faf7f2;--paper:#ffffff;--ink:#141413;--muted:#5c5852;--line:#dcd6cc;--red:#a61c1c;--soft:#f2ede4;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/2 Georgia,'STZhongsong','Noto Serif SC','PingFang SC',serif}
+.page{max-width:780px;margin:0 auto;padding:44px 22px 64px}
+.mast-kicker{font-family:-apple-system,sans-serif;font-size:11.5px;letter-spacing:3px;color:var(--red);font-weight:800;text-transform:uppercase;margin-bottom:8px}
+h1.doc-title{font-size:33px;color:var(--ink);padding-top:14px;border-top:5px solid var(--red);padding-bottom:16px;border-bottom:3px double var(--ink);line-height:1.25}
+.page h1:not(.doc-title){display:none}
+.meta-panel{background:var(--soft);border-left:3px solid var(--red);padding:10px 16px;margin:18px 0 28px;color:var(--muted);font-size:13.5px;line-height:1.9;font-family:-apple-system,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h2{font-size:21px;color:var(--ink);margin:38px 0 14px;padding:10px 0 8px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+h3{font-size:16.5px;color:var(--red);margin:20px 0 6px}
+p{margin:12px 0;overflow-wrap:anywhere;word-break:break-word}
+.page>p:first-of-type::first-letter{float:left;font-size:46px;line-height:.85;padding:4px 10px 0 0;color:var(--red);font-weight:700}
+blockquote{background:var(--soft);border-left:3px solid var(--red);padding:12px 16px;margin:14px 0;color:var(--muted);font-size:14.5px}
+ul{margin:8px 0 8px 24px}
+li{margin:6px 0}
+strong{color:var(--red)}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.mindmap-img{width:100%;height:auto;background:#fff;border:1px solid var(--line);padding:16px;margin-top:8px;display:block}
+.ir-card{background:var(--soft);border-top:2px solid var(--red);border-bottom:1px solid var(--line);padding:14px 18px;margin:16px 0;font-family:-apple-system,"PingFang SC",sans-serif}
+.ir-card-title{font-weight:800;color:var(--ink);font-size:15px;margin-bottom:4px}
+.ir-card p{margin:8px 0}.ir-card ul{margin:6px 0 6px 20px}.ir-card blockquote{font-size:14px}
+.ir-mind{margin:16px 0;border:1px solid var(--line);background:#fff;padding:12px}
+.ir-mind figcaption{font-weight:700;color:var(--ink);font-size:14px;margin-bottom:8px;font-family:-apple-system,sans-serif}
+.ir-mind img{width:100%;height:auto;display:block}
+.x-table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0;font-family:-apple-system,"PingFang SC",sans-serif;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.x-table th{background:var(--soft);color:var(--ink);text-align:left;padding:9px 12px;border-bottom:1px solid var(--ink)}
+.x-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.7}
+.x-table tr:nth-child(even) td{background:rgba(242,237,228,.45)}
+.x-table td:first-child{font-weight:700;color:var(--ink);white-space:nowrap}
+.x-stats{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0;font-family:-apple-system,"PingFang SC",sans-serif}
+.x-stat{flex:1 1 150px;background:var(--paper);border-top:3px solid var(--red);border-bottom:1px solid var(--line);padding:14px;text-align:center}
+.x-stat .num{font-family:Georgia,serif;font-size:26px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+.x-stat .lbl{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+.x-bars{display:flex;flex-direction:column;gap:12px;margin:14px 0;font-family:-apple-system,"PingFang SC",sans-serif}
+.x-bar{display:grid;grid-template-columns:180px 1fr 64px;align-items:center;gap:12px;font-size:14px}
+.x-bar .track{background:var(--soft);height:14px;overflow:hidden;border:1px solid var(--line)}
+.x-bar .fill{height:100%;background:var(--red)}
+.x-bar .val{text-align:right;font-weight:800;color:var(--ink)}
+.x-steps{display:flex;align-items:stretch;flex-wrap:wrap;row-gap:10px;margin:14px 0;font-family:-apple-system,"PingFang SC",sans-serif}
+.x-step{flex:1 1 140px;background:var(--paper);border:1px solid var(--line);border-top:2px solid var(--ink);padding:10px 12px;text-align:center;min-width:0}
+.x-step .t{font-weight:700;color:var(--ink);font-size:14.5px}
+.x-step .d{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+.x-arrow{display:flex;align-items:center;padding:0 7px;color:var(--red);font-size:17px;font-weight:700}
+.x-loopwrap{margin:14px 0}
+.x-loopback{border:1.5px dashed #a8a29e;border-top:none;height:14px;margin:6px 26px 40px;position:relative}
+.x-loopback::after{content:attr(data-cap);position:absolute;left:50%;transform:translate(-50%,100%);top:100%;font-size:12.5px;color:var(--muted);background:var(--bg);padding:0 10px;white-space:nowrap;font-family:-apple-system,sans-serif}
+.quad-wrap{display:grid;grid-template-columns:auto 1fr;column-gap:8px;font-family:-apple-system,"PingFang SC",sans-serif}
+.x-quad{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+.x-cell{border:1px solid var(--line);padding:10px 14px}
+.x-cell .t{font-weight:700;font-size:14.5px;margin-bottom:2px}
+.x-cell .d{font-size:12.5px;color:var(--muted);line-height:1.65}
+.x-cell.a{background:#f0fdf4;border-color:#bbf7d0}.x-cell.a .t{color:#166534}
+.x-cell.b{background:#fffbeb;border-color:#fde68a}.x-cell.b .t{color:#92400e}
+.x-cell.c{background:#f5f5f4;border-color:#d6d3d1}.x-cell.c .t{color:#44403c}
+.x-cell.dd{background:#fef2f2;border-color:#fecaca}.x-cell.dd .t{color:#991b1b}
+.quad-y{grid-column:1;grid-row:1 / span 2;align-self:center;justify-self:start;writing-mode:vertical-rl;white-space:nowrap;font-size:12px;color:var(--muted);letter-spacing:1px}
+.quad-axes{grid-column:2;grid-row:2;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
+.x-vs{display:grid;grid-template-columns:1fr 44px 1fr;margin:14px 0;font-family:-apple-system,"PingFang SC",sans-serif}
+.x-vs-col{border:1px solid var(--line);border-top:2px solid var(--ink);padding:10px 16px;background:var(--paper)}
+.x-vs-col h4{font-size:14.5px;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.x-vs-col ul{margin:0 0 0 20px}.x-vs-col li{font-size:13.5px;margin:4px 0;color:var(--muted)}
+.x-vs-mid{display:flex;align-items:center;justify-content:center}
+.x-vs-mid span{font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.pullquote{position:relative;margin:20px -16px 10px;padding:18px 26px;background:var(--soft);border-top:3px solid var(--red);border-bottom:3px double var(--ink);color:var(--ink);font-size:17px;line-height:1.95;font-style:italic}
+.pullquote .who{display:block;text-align:right;font-size:13px;font-style:normal;color:var(--red);margin-top:8px;font-family:-apple-system,sans-serif;font-weight:700}
+@media (max-width:640px){.page{padding:24px 16px}h1.doc-title{font-size:25px}.pullquote{margin:16px 0 8px;padding:14px 16px}.x-steps{flex-direction:column}.x-arrow{transform:rotate(90deg);justify-content:center;padding:3px 0}.x-vs{grid-template-columns:1fr}.x-vs-mid{padding:4px 0}.x-table{display:block;overflow-x:auto}.x-loopback{margin:6px 14px 44px}.x-bar{grid-template-columns:1fr 56px}.x-bar>span:first-child{grid-column:1/-1}.x-quad{grid-template-columns:1fr}.quad-y{display:none}.quad-axes{margin-left:0}}
+.mast-kicker:empty,.kicker:empty{display:none}.meta-panel:empty{display:none}
+footer{max-width:780px;margin:0 auto;padding:18px 22px 46px;color:var(--muted);font-size:12px;text-align:center;font-family:-apple-system,sans-serif;border-top:2px solid var(--ink)}
+footer a{color:var(--red)}
+@media print{body{background:#fff}.page{padding-top:20px}.meta-panel,.mindmap-img,.ir-card,.ir-mind,.x-table,.x-stats,.x-bars,.x-steps,.x-quad,.x-vs,.pullquote{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="mast-kicker">{{KICKER}}</div>
+  <h1 class="doc-title">{{TITLE}}</h1>
+  <div class="meta-panel"><!--IF:DATE-->{{DATE}}<!--IF:DURATION-->（时长 {{DURATION}}）<!--/IF:DURATION--> · {{SPEAKERS_LINE}}<!--/IF:DATE--></div>
+{{BODY}}
+<!--IF:MINDMAP-->  <h2>附：思维导图</h2>
+  <img class="mindmap-img" alt="思维导图" src="data:image/png;base64,{{MINDMAP_B64}}"><!--/IF:MINDMAP-->
+</div>
+<footer>本专栏依据访谈实录编辑 · 来源：<a href="{{SOURCE_URL}}">原始记录</a></footer>
+</body>
+</html>

@@ -1,17 +1,17 @@
-# AGENTS.md —— interview-report-kit 通用工作约定
+# AGENTS.md —— interview-report-kit 仓库开发与维护约定
 
-本文件约束在本仓库工作的所有 Agent（ZCode / 其他编码代理），只收录**跨技能通用**的约定与踩坑。
-各技能的工作流细则、组件选用条件、图文映射流程分别见 `skills/` 下对应目录的 SKILL.md。
+本文件约束在本仓库进行**代码开发与模板维护**的 Agent；面向最终使用者的**运行期工作流与交付纪律**已收口至根目录总控 `SKILL.md` 及 `skills/` 下对应技能。
 
-## 技能索引
+## 技能套件索引（1 总控 + 3 专精）
 
-| 技能 | SKILL.md | 定位 | 前置 |
-|---|---|---|---|
-| **transcript-kit** | `skills/transcript-kit/` | 来源获取 → 合并 → 时间轴剥离 → 润色 → 实录修正稿 | 无 |
-| **meeting-report** | `skills/meeting-report/` | 组件编排 → 渲染纪要 + 总结 HTML | transcript-kit 产出 |
-| **courseware-handout** | `skills/courseware-handout/` | 课件页图 + 实录文字 → 图文讲义 | transcript-kit 产出 + 课件 PDF |
+| 角色 | 路径 | 定位 |
+|---|---|---|
+| **总控路由** | 根目录 `SKILL.md` | 解析自然语言参数、按 4×2 产物矩阵调度下游技能、约束运行期交付纪律 |
+| **transcript-kit** | `skills/transcript-kit/` | 来源获取 → 合并 → 时间轴处理 → 交叉校正 → 实录修正稿 |
+| **meeting-report** | `skills/meeting-report/` | 组件编排 / 专题问答分区 → 渲染纪要 + 总结 HTML |
+| **courseware-handout** | `skills/courseware-handout/` | 课件页图 + 实录文字 → 图文映射 → 图文讲义 HTML / PDF |
 
-工作流总纲（⓪~⑨ 环节）见根目录 `SKILL.md`；LLM 环节细则见 `reference/pipeline.md`。
+LLM 环节细则见 `reference/pipeline.md`。
 
 ## 通用约定
 

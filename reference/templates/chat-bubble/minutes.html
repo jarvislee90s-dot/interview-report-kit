@@ -4,54 +4,143 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
-<!-- chat-bubble/minutes · IM 对话气泡版 -->
-<!-- 发言人配色预设：在下一行写 COLORS 注释，格式为 名字=#十六进制，多人逗号分隔；名字须与实录发言人完全一致，未列出者按调色板自动配色；该注释渲染时剔除 -->
+<!-- chat-bubble/minutes · 真实即时通讯群聊版（主讲锚定左侧 + 其余右侧 + 发言人筛选） -->
+<!--COLORS: demo 张三=#166534, 李四=#1D4ED8, demo王五=#0F766E, 赵六=#B45309, 孙七=#BE123C, 周八=#7E22CE, 吴九=#047857, 郑十=#C2410C｜说明：名字须与实录发言人完全一致；未列出者按引擎调色板顺序自动配色；本行渲染时自动剔除-->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#eef1f5;--card:#fff;--ink:#1f2937;--muted:#6b7280;--navy:#111827;}
-body{background:var(--bg);font:15px/1.85 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
-.wrap{max-width:860px;margin:0 auto;padding:26px 18px 70px}
-.headcard{background:var(--card);border-radius:16px;padding:22px 26px;margin-bottom:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.kicker{font-size:11px;letter-spacing:3px;color:var(--muted);margin-bottom:6px}
-h1{font-size:22px;color:var(--navy)}
-.meta{color:var(--muted);font-size:13px;margin-top:8px}
-h2.ch{font-size:15px;color:var(--muted);text-align:center;margin:22px 0 14px}
-h2.ch::before,h2.ch::after{content:" — "}
+:root{--bg:#dce4de;--win:#f0f4f1;--card:#ffffff;--self:#dcfce7;--ink:#14211a;--muted:#5b6b61;--line:#cfd9d2;--forest:#14532d;--emerald:#16a34a;}
+body{background:var(--bg);font:15px/1.8 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+.shell{max-width:920px;margin:20px auto 60px;background:var(--win);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(20,33,26,.12);overflow:hidden}
+/* 群聊顶栏 */
+.chat-topbar{background:var(--forest);color:#fff;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.chat-title-wrap{min-width:0;flex:1}
+.kicker{font-size:11px;letter-spacing:2.5px;color:#86efac;font-weight:700;margin-bottom:4px}
+.chat-topbar h1{font-size:20px;line-height:1.35;color:#fff}
+.chat-meta{font-size:12.5px;color:#bbf7d0;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.online-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block;box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+.search-box{display:flex;align-items:center;gap:6px}
+#q{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;width:180px;outline:none}
+#q::placeholder{color:#bbf7d0}
+#q:focus{background:rgba(255,255,255,.2);border-color:#86efac}
+#searchCount{font-size:12px;color:#bbf7d0;white-space:nowrap}
+/* 发言人筛选条 */
+.filter-bar{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filter-cap{font-size:12px;color:var(--muted);margin-right:2px}
+.f-pill{border:1px solid var(--line);background:#f8faf9;color:var(--ink);font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;transition:all .15s}
+.f-pill:hover{border-color:var(--emerald)}
+.f-pill.active{background:var(--forest);color:#fff;border-color:var(--forest)}
+/* 聊天流 */
+.stream{padding:18px 22px 32px}
+.ch-pill{text-align:center;margin:22px 0 14px}
+.ch-pill span{display:inline-block;background:rgba(20,83,45,.1);color:var(--forest);font-size:12.5px;font-weight:700;padding:4px 14px;border-radius:999px;border:1px solid rgba(20,83,45,.15)}
+.ch-pill small{font-weight:400;color:var(--muted);margin-left:6px}
 .row{display:flex;gap:10px;margin:12px 0;align-items:flex-start}
 .row.right{flex-direction:row-reverse}
-.avatar{width:38px;height:38px;border-radius:12px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;flex-shrink:0}
-.bubble{max-width:76%;background:var(--card);border-radius:4px 14px 14px 14px;padding:10px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow-wrap:anywhere;word-break:break-word}
-.row.right .bubble{border-radius:14px 4px 14px 14px}
-.who{font-size:12px;color:var(--muted);margin-bottom:3px}
-.who .ts{margin-left:8px;font-size:11px}
+.row.hidden{display:none}
+.row.nomatch{opacity:.22}
+.row.cont{margin-top:4px}
+.row.cont .avatar{visibility:hidden}
+.row.cont .who{display:none}
+.avatar{width:36px;height:36px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+.bubble{max-width:74%;background:var(--card);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow-wrap:anywhere;word-break:break-word}
+.row.right .bubble{background:var(--self);border-color:#bbf7d0;border-radius:14px 4px 14px 14px}
+.who{font-size:12px;font-weight:700;margin-bottom:3px;display:flex;align-items:baseline;gap:8px}
+.row.right .who{justify-content:flex-end}
+.who .ts{font-weight:400;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.who .idx{font-weight:400;color:#94a3a0;font-size:11px}
 p{margin:5px 0}
-strong{color:var(--navy)}
-.mast-kicker:empty,.kicker:empty{display:none}footer{max-width:860px;margin:0 auto;padding:0 18px 40px;color:#9ca3af;font-size:12px;text-align:center}
-@media print{.bubble{box-shadow:none}.row{break-inside:avoid}}
+strong{color:var(--forest)}
+mark{background:#fde047;color:#111;padding:0 2px;border-radius:2px}
+.mast-kicker:empty,.kicker:empty{display:none}
+footer{max-width:920px;margin:0 auto;padding:0 18px 40px;color:var(--muted);font-size:12px;text-align:center}
+footer a{color:var(--forest)}
+@media (max-width:640px){
+  .shell{margin:0;border-radius:0;border-left:0;border-right:0}
+  .chat-topbar,.filter-bar,.stream{padding-left:14px;padding-right:14px}
+  .bubble{max-width:84%}
+  #q{width:140px}
+}
+@media print{
+  body{background:#fff}
+  .shell{margin:0;border:0;box-shadow:none;border-radius:0}
+  .filter-bar,.search-box{display:none!important}
+  .chat-topbar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .row{break-inside:avoid}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="headcard">
-    <div class="kicker">{{KICKER}}</div>
-    <h1>{{TITLE}}</h1>
-    <div class="meta">{{DATE}}<!--IF:DURATION--> · {{DURATION}}<!--/IF:DURATION--> · {{SPEAKERS_LINE}}</div>
-  </div>
-<!--#CHAPTER-->
-  <h2 class="ch">{{CHAPTER_TITLE}}（{{CHAPTER_TIME}}）</h2>
-<!--#ENTRY-->
-  <div class="row">
-    <div class="avatar" style="background:{{COLOR}}">{{AVATAR}}</div>
-    <div class="bubble" style="border-top:2px solid {{COLOR}}">
-      <div class="who">{{SPEAKER}}<span class="ts">{{TS}}</span></div>
-      {{PARAS_HTML}}
+<div class="shell">
+  <header class="chat-topbar">
+    <div class="chat-title-wrap">
+      <div class="kicker">{{KICKER}}</div>
+      <h1>{{TITLE}}</h1>
+      <div class="chat-meta"><span class="online-dot"></span><span>{{DATE}}<!--IF:DURATION--> · 时长 {{DURATION}}<!--/IF:DURATION--> · {{SPEAKERS_LINE}}</span></div>
     </div>
-  </div>
+    <div class="search-box"><input id="q" placeholder="搜索聊天记录…"><span id="searchCount"></span></div>
+  </header>
+  <div class="filter-bar" id="filterBar"><span class="filter-cap">按发言人筛选：</span><button class="f-pill active" data-spk="ALL">全部</button></div>
+  <div class="stream">
+<!--#CHAPTER-->
+    <div class="ch-pill"><span>{{CHAPTER_TITLE}}<small>{{CHAPTER_TIME}}</small></span></div>
+<!--#ENTRY-->
+    <div class="row" data-speaker="{{SPEAKER}}" id="e{{IDX}}">
+      <div class="avatar" style="background:{{COLOR}}">{{AVATAR}}</div>
+      <div class="bubble">
+        <div class="who"><span style="color:{{COLOR}}">{{SPEAKER}}</span><span class="ts">{{TS}}</span><span class="idx">#{{IDX}}</span></div>
+        {{PARAS_HTML}}
+      </div>
+    </div>
 <!--/ENTRY-->
 <!--/CHAPTER-->
+  </div>
 </div>
-<footer>记录来源：<a href="{{SOURCE_URL}}" style="color:#9ca3af">飞书妙记</a> · <!-- 复制模板时改：日期 -->2026-XX-XX</footer>
-<script>// 奇偶行交替左右分布（装饰性选择，不按发言人区分）
-document.querySelectorAll('.row').forEach((r,i)=>{if(i%2)r.classList.add('right')})</script>
+<footer>记录来源：<a href="{{SOURCE_URL}}">原始实录</a> · <!-- 复制模板时改：日期 -->2026-XX-XX</footer>
+<script>
+const rows=[...document.querySelectorAll('.row')];
+let anchorSpeaker=rows.length?rows[0].dataset.speaker:'';
+let prevSpeaker='';
+rows.forEach(r=>{
+  const spk=r.dataset.speaker;
+  if(spk!==anchorSpeaker) r.classList.add('right');
+  if(spk===prevSpeaker) r.classList.add('cont');
+  prevSpeaker=spk;
+  r.dataset.orig=r.innerHTML;
+});
+// 构造发言人筛选按钮
+const spks=[...new Set(rows.map(r=>r.dataset.speaker).filter(Boolean))];
+const bar=document.getElementById('filterBar');
+spks.forEach(s=>{
+  const b=document.createElement('button');
+  b.className='f-pill';b.dataset.spk=s;b.textContent=s;
+  bar.appendChild(b);
+});
+bar.addEventListener('click',e=>{
+  const btn=e.target.closest('.f-pill');if(!btn)return;
+  bar.querySelectorAll('.f-pill').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  const target=btn.dataset.spk;
+  rows.forEach(r=>r.classList.toggle('hidden',target!=='ALL'&&r.dataset.speaker!==target));
+});
+// 实时搜索
+document.getElementById('q').addEventListener('input',e=>{
+  const term=e.target.value.trim();let hits=0;
+  rows.forEach(r=>{
+    const ps=r.querySelectorAll('.bubble p');
+    if(!term){
+      r.classList.remove('nomatch');
+      const orig=document.createElement('div');orig.innerHTML=r.dataset.orig;
+      r.querySelector('.bubble').innerHTML=orig.querySelector('.bubble').innerHTML;
+      return;
+    }
+    const re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+    let cnt=0;
+    ps.forEach(p=>{p.innerHTML=p.textContent.replace(re,m=>{cnt++;return '<mark>'+m+'</mark>';});});
+    hits+=cnt;
+    r.classList.toggle('nomatch',cnt===0&&!r.dataset.speaker.includes(term));
+  });
+  document.getElementById('searchCount').textContent=term?('命中 '+hits+' 处'):'';
+});
+</script>
 </body>
 </html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- editorial-press/minutes · 杂志社论排版风（温暖新闻纸底 + 双线刊头 + 首字下沉 + 最佳阅读行宽）· 占位符契约见 doctor --check-template -->
+<html lang="zh-CN">
+<head>
+<!--COLORS: demo 张三=#A61C1C, 李四=#1E3A8A, demo王五=#0F766E, 赵六=#92400E, 孙七=#6D28D9, 周八=#9D174D, 吴九=#065F46, 郑十=#C2410C｜说明：名字须与实录发言人完全一致；未列出者按引擎调色板顺序自动配色；本行渲染时自动剔除-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{--bg:#faf7f2;--paper:#ffffff;--ink:#141413;--muted:#5c5852;--line:#dcd6cc;--red:#a61c1c;--soft:#f2ede4;}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:16px/2 Georgia,'STZhongsong','Noto Serif SC','PingFang SC',serif}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--red);z-index:99}
+nav{position:sticky;top:0;z-index:50;background:rgba(250,247,242,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 20px;flex-wrap:wrap;font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif}
+.brand{font-family:Georgia,'STZhongsong',serif;font-weight:800;font-size:16px;color:var(--red);letter-spacing:1.5px;text-transform:uppercase}
+.nav-note{font-size:12.5px;color:var(--muted);padding-left:10px;border-left:1px solid var(--line)}
+.nav-spacer{flex:1}
+.search-wrap{display:flex;align-items:center;gap:8px}
+#q{border:1px solid var(--line);border-radius:0;padding:6px 10px;font-size:13px;width:180px;outline:none;background:#fff}
+#q:focus{border-color:var(--red)}
+#searchCount{font-size:12px;color:var(--red);white-space:nowrap}
+main{max-width:780px;margin:0 auto;padding:34px 20px 90px}
+/* 报刊刊头 */
+.masthead{border-top:5px solid var(--red);border-bottom:3px double var(--ink);padding:24px 0 20px;margin-bottom:30px}
+.mast-kicker{font-family:-apple-system,sans-serif;font-size:11.5px;letter-spacing:3px;color:var(--red);font-weight:800;text-transform:uppercase;margin-bottom:8px}
+.masthead h1{font-size:34px;color:var(--ink);line-height:1.25;font-weight:700;letter-spacing:-0.3px}
+.mast-sub{color:var(--muted);font-size:14.5px;margin-top:10px;padding-bottom:14px;border-bottom:1px solid var(--line);font-family:-apple-system,sans-serif}
+.meta-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13.5px;font-family:-apple-system,sans-serif}
+.meta-table th{width:88px;text-align:left;color:var(--muted);font-weight:700;padding:6px 12px 6px 0;vertical-align:top}
+.meta-table td{padding:6px 0}
+.meta-table td a{color:var(--red)}
+/* 章节与首字下沉 */
+.chapter{margin-top:38px}
+.chapter-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:18px}
+.chapter-h h2{font-size:22px;color:var(--ink)}
+.ch-time{font-family:-apple-system,sans-serif;font-size:12px;color:var(--red);font-weight:700;white-space:nowrap}
+.entry{padding:14px 0;border-bottom:1px solid var(--line)}
+.entry.nomatch{opacity:.2}
+.card-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;font-family:-apple-system,sans-serif}
+.avatar{width:24px;height:24px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.sname{font-weight:800;font-size:14.5px;letter-spacing:.3px}
+.ts{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.idx{font-size:11px;color:#a8a29e;margin-left:auto}
+.txt{font-size:16px;line-height:2;overflow-wrap:anywhere;word-break:break-word}
+.txt p{margin:8px 0}
+.chapter .entry:first-of-type .txt p:first-of-type::first-letter{float:left;font-size:44px;line-height:.85;padding:4px 8px 0 0;color:var(--red);font-weight:700}
+.txt strong{color:var(--red)}
+mark{background:#fde68a;padding:0 2px}
+#backtop{position:fixed;right:26px;bottom:30px;width:40px;height:40px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-size:18px;cursor:pointer;display:none;z-index:60}
+.mast-kicker:empty,.kicker:empty{display:none}
+footer{max-width:780px;margin:0 auto;padding:18px 20px 44px;color:var(--muted);font-size:12px;text-align:center;font-family:-apple-system,sans-serif;border-top:2px solid var(--ink)}
+footer a{color:var(--red)}
+@media (max-width:640px){main{padding:18px 14px 60px}.masthead h1{font-size:25px}#q{width:140px}}
+@media print{nav,#backtop,#progress,.search-wrap{display:none!important}body{background:#fff}.entry,.masthead{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<nav><div class="nav-in">
+  <span class="brand">EDITORIAL PRESS</span>
+  <span class="nav-note">深度专栏实录</span>
+  <span class="nav-spacer"></span>
+  <span class="search-wrap"><input id="q" placeholder="搜索专栏关键词…"><span id="searchCount"></span></span>
+</div></nav>
+<main>
+  <header class="masthead">
+    <div class="mast-kicker">{{KICKER}}</div>
+    <h1>{{TITLE}}</h1>
+    <div class="mast-sub">{{SPEAKERS_LINE}}</div>
+    <table class="meta-table">
+      <tr><th>日期</th><td>{{DATE}}<!--IF:DURATION-->（时长 {{DURATION}}）<!--/IF:DURATION--></td></tr>
+      <tr><!--IF:SOURCE_URL--><th>来源</th><td><a href="{{SOURCE_URL}}">原始实录链接</a></td></tr><!--/IF:SOURCE_URL-->
+    </table>
+  </header>
+<!--#CHAPTER--><section class="chapter">
+<div class="chapter-h"><h2>{{CHAPTER_TITLE}}</h2><span class="ch-time">{{CHAPTER_TIME}}</span></div>
+<!--#ENTRY--><article class="entry" data-speaker="{{SPEAKER}}" id="e{{IDX}}">
+<div class="card-head"><span class="avatar" style="background:{{COLOR}}">{{AVATAR}}</span><span class="sname" style="color:{{COLOR}}">{{SPEAKER}}</span>
+<span class="ts">{{TS}}</span><span class="idx">#{{IDX}}</span></div>
+<div class="txt">{{PARAS_HTML}}</div></article><!--/ENTRY-->
+</section><!--/CHAPTER-->
+</main>
+<footer>本专栏依据访谈实录编辑 · 来源：<a href="{{SOURCE_URL}}">原始记录</a></footer>
+<button id="backtop" title="回到顶部">↑</button>
+<script>
+const cards=[...document.querySelectorAll('.entry')];
+cards.forEach(c=>{c.dataset.orig=c.querySelector('.txt').innerHTML;});
+document.getElementById('q').addEventListener('input',e=>{
+  const term=e.target.value.trim();let hits=0;
+  cards.forEach(c=>{
+    const t=c.querySelector('.txt');
+    if(!term){t.innerHTML=c.dataset.orig;c.classList.remove('nomatch');return;}
+    const re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+    let cnt=0;t.innerHTML=c.dataset.orig.replace(re,m=>{cnt++;return '<mark>'+m+'</mark>';});
+    hits+=cnt;c.classList.toggle('nomatch',cnt===0&&!c.dataset.speaker.includes(term));
+  });
+  document.getElementById('searchCount').textContent=term?('命中 '+hits+' 处'):'';
+});
+const bt=document.getElementById('backtop');
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement;const max=h.scrollHeight-h.clientHeight;
+  document.getElementById('progress').style.width=(max>0?(h.scrollTop/max*100):0)+'%';
+  bt.style.display=h.scrollTop>600?'block':'none';
+});
+bt.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+</script>
+</body>
+</html>
